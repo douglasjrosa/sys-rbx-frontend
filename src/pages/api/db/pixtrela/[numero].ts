@@ -6,7 +6,6 @@ import {
 	findStrapiProductByProdId,
 	toBoxTemplateData,
 } from "../lib/strapi-product-template"
-import { resolveTemplateDataForProdId } from "../lib/sync-product-template-data"
 import {
 	ensureLotesForPedido,
 	type PedidoLoteRow,
@@ -337,16 +336,11 @@ export default async function pixtrelaPedidoRoute(
 			const item = items[index]
 			const prodId = Number(item.prodId)
 			const product = productByProdId.get(prodId) ?? null
-			let template = toBoxTemplateData(product?.templateData)
+			// Snapshot only: never wait on RBX here. Pixtrela hydrates from RBX
+			// in the background when templateData is missing on the product.
+			const template = toBoxTemplateData(product?.templateData)
 			if (!template) {
-				trace.mark("rbx_template_resolve_start", `prodId=${prodId}`)
-				template = await resolveTemplateDataForProdId(prodId, empresaId)
-				if (template) {
-					usedRbxFallback = true
-					trace.mark("rbx_template_resolve_ok", `prodId=${prodId}`)
-				} else {
-					trace.mark("rbx_template_resolve_miss", `prodId=${prodId}`)
-				}
+				trace.mark("template_snapshot_miss", `prodId=${prodId}`)
 			}
 
 			const versions = normalizeVersions(product?.versions ?? item.versions ?? [])

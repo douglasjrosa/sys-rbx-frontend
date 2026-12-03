@@ -535,7 +535,7 @@ export default function NovoProduto() {
 						],
 					} )
 				} catch {
-					/* Order send still has RBX templateData fallback. */
+					/* Pixtrela hydrates from RBX when templateData is missing. */
 				}
 			} )()
 
